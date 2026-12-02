@@ -1,0 +1,49 @@
+group: E-waste Normalizado
+
+donantes = {
+  id_donante, tipo_donante, nombre_donante
+  1, 'DONANTE_EMPRESA', 'Servicios Digitales S.A.',
+  2, 'DONANTE_PARTICULAR', 'Juanito Pérez Gómez',
+  3, 'DONANTE_PARTICULAR', 'Santiago',
+  4, 'DONANTE_EMPRESA', 'Escom',
+  5, 'DONANTE_EMPRESA', 'Pemex',
+  6, 'DONANTE_PARTICULAR', 'Pedro',
+  7, 'DONANTE_EMPRESA', 'Recicladora del Valle S.A.',
+  8, 'DONANTE_PARTICULAR', 'Mariana López Herrera',
+  9, 'DONANTE_EMPRESA', 'Soluciones Cómputo Norte',
+  10, 'DONANTE_PARTICULAR', 'Diego Morales Ruiz',
+  11, 'DONANTE_EMPRESA', 'Logística Verde MX',
+  12, 'DONANTE_PARTICULAR', 'Sofía Vargas Castro'
+}
+
+responsables_almacen = {
+  id_responsable, nombre_responsable
+  1, 'Ana Ramírez',
+  2, 'Carlos Mendoza',
+  3, 'Mosso',
+  4, 'Pedro',
+  5, 'Paco',
+  6, 'Luis',
+  7, 'Luis Fernando Díaz',
+  8, 'Valeria Mendoza Ríos',
+  9, 'Jorge Alberto Cruz',
+  10, 'Fernanda Castillo Ortiz',
+  11, 'Ricardo Navarro Peña',
+  12, 'Paola Jiménez Soto'
+}
+
+recepciones = {
+  id_recepcion, folio, fecha_recepcion, id_donante, tipo_aparato, peso_kg, estado, id_responsable
+  1, 'REC-2026-089', '2026-10-11', 1, 'Servidores de Rack', 320.00, 'En Desensamble', 2,
+  2, 'REC-2026-088', '2026-10-10', 2, 'Laptops viejas y Celulares', 15.50, 'Clasificado', 1,
+  3, 'REC-2026-092', '2026-11-25', 3, 'Telefono', 500.00, 'En Desensamble', 4,
+  4, 'REC-2026-093', '2026-11-27', 4, 'Laptops', 350.00, 'En Desensamble', 3,
+  5, 'REC-2026-094', '2026-11-27', 5, 'Telefono', 200.00, 'En Desensamble', 6,
+  6, 'REC-2026-095', '2026-11-27', 6, 'Laptops', 600.00, 'En Desensamble', 5,
+  7, 'REC-2026-101', '2026-11-30', 7, 'Monitores LCD', 18.50, 'En Desensamble', 7,
+  8, 'REC-2026-102', '2026-11-29', 8, 'Impresoras Láser', 37.00, 'Clasificado', 8,
+  9, 'REC-2026-103', '2026-11-28', 9, 'Switches de Red', 55.50, 'En Desensamble', 9,
+  10, 'REC-2026-104', '2026-11-27', 10, 'CPU de Escritorio', 74.00, 'Clasificado', 10,
+  11, 'REC-2026-105', '2026-11-26', 11, 'Tablets Corporativas', 92.50, 'En Desensamble', 11,
+  12, 'REC-2026-106', '2026-11-25', 12, 'UPS y Reguladores', 111.00, 'Clasificado', 12
+}
