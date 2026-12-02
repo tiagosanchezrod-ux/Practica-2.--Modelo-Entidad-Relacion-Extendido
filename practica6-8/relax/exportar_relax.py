@@ -16,7 +16,7 @@ if not (10 <= MAX_ROWS <= 30):
     sys.exit(1)
 
 def run_sql_rows(sql):
-    cmd = ["docker", "exec", "-i"]
+    cmd = ["docker", "exec", "-i", "-e", "PGCLIENTENCODING=UTF8"]
     if PG_PASSWORD:
         cmd.extend(["-e", f"PGPASSWORD={PG_PASSWORD}"])
     cmd.extend([
@@ -29,11 +29,12 @@ def run_sql_rows(sql):
         "-t", "-A", "-F", "\t",
         "-c", sql
     ])
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    res = subprocess.run(cmd, capture_output=True)
     if res.returncode != 0:
-        print(res.stderr, file=sys.stderr)
+        print(res.stderr.decode("utf-8", errors="replace"), file=sys.stderr)
         sys.exit(res.returncode)
-    lines = [line.strip("\r") for line in res.stdout.splitlines() if line.strip()]
+    stdout_text = res.stdout.decode("utf-8", errors="replace")
+    lines = [line.strip("\r") for line in stdout_text.splitlines() if line.strip()]
     return [line.split("\t") for line in lines]
 
 def run_sql_cols(table):
@@ -91,7 +92,7 @@ blocks = []
 for rel_name, cols, rows in tables_data:
     header = f"{rel_name} = {{\n  {', '.join(cols)}"
     tuple_lines = [f"  {', '.join(fmt_val(v) for v in r)}" for r in rows]
-    body = ",\n".join(tuple_lines)
+    body = "\n".join(tuple_lines)
     blocks.append(f"{header}\n{body}\n}}")
 
 os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
