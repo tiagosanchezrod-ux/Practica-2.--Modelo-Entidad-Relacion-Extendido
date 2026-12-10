@@ -101,12 +101,29 @@ JOIN responsables_almacen a ON r.id_responsable = a.id_responsable;
 
 ---
 
-## Ejercicio 1.2. Cálculo de dominios
+Ejercicio 1.2. Cálculo relacional de dominios (DRC)
 
-Tomando la **consulta 1** (donantes que han registrado al menos una recepción de equipo):
+Consulta seleccionada (Consulta 1)
 
-* **Expresión en cálculo de dominios (DRC):**
-```text
+Obtener el identificador y el nombre de los donantes que han registrado al menos una recepción de residuos electrónicos.
+
+Expresión en Cálculo Relacional de Tuplas
+
+{ d.id_donante, d.nombre_donante |
+  d in donantes and
+  exists r (r in recepciones and r.id_donante = d.id_donante)
+}
+
+Expresión equivalente en Cálculo Relacional de Dominios (DRC)
+
+Segun el esquema normalizado:
+
+donantes(id_donante, tipo_donante, nombre_donante)
+
+recepciones(id_recepcion, folio, fecha_recepcion, id_donante, tipo_aparato, peso_kg, estado, id_responsable)
+
+La consulta formulada sobre dominios de atributos queda:
+
 { <id_d, nombre> | exists tipo (
     donantes(id_d, tipo, nombre) and
     exists id_r, folio, fecha, id_don_r, aparato, peso, estado, id_resp (
@@ -114,12 +131,18 @@ Tomando la **consulta 1** (donantes que han registrado al menos una recepción d
       id_don_r = id_d
     )
   ) }
-```
-* **Comparación con cálculo de tuplas:**
-  * En **cálculo de tuplas** las variables (`d`, `r`) representan filas completas y accedes a cada campo con notación de punto (`d.nombre_pila`, `r.id_donante`), por lo que la expresión es más corta y legible cuando las tablas tienen varias columnas.
-  * En **cálculo de dominios** cada variable representa el valor de un atributo individual (usando `_` para atributos irrelevantes), lo que hace explícita la posición de cada columna en el esquema pero vuelve más larga la fórmula cuando hay muchas columnas.
 
----
+Análisis de variables
+
+Variables libres: En TRC se proyectan los atributos mediante las variables de tupla d.id_donante y d.nombre_donante. En DRC se proyecta directamente la tupla de valores de dominio <id_d, nombre>, donde id_d y nombre son las únicas variables libres de la fórmula.
+
+Variables ligadas: En TRC basta con declarar dos variables de tupla d sobre donantes y r sobre recepciones. En cambio, en DRC es necesario declarar explícitamente variables individuales para cada atributo restante de ambas relaciones tipo para donantes, y id_r, folio, fecha, id_don_r, aparato, peso, estado, id_resp para recepciones y ligarlas mediante cuantificadores existenciales para indicar que existen valores válidos en esas columnas sin proyectarlos en la salida.
+
+Comparación de claridad
+
+Resulta más claro y práctico el Cálculo Relacional de Tuplas, ya que permite referirse a cada fila completa mediante una sola variable d o r y acceder únicamente a los campos relevantes usando notación de punto (d.id_donante, r.id_donante).
+
+En el Cálculo Relacional de Dominios, aunque se vuelve explícita la posición y el dominio de cada atributo, la consulta crece considerablemente en longitud y es más propensa a errores de posición cuando las tablas tienen muchos atributos.
 
 ## Ejercicio 1.3. Una pregunta en tres lenguajes (División)
 
@@ -165,6 +188,6 @@ WHERE NOT EXISTS (
 
 ## Evidencias y capturas
 
-Todas las capturas de ejecución en **RelaX (TRC)** y las comprobaciones en **SQL (PostgreSQL)** correspondientes a las consultas 1 a 5 y al Ejercicio 1.3 se encuentran organizadas por número de consulta en el siguiente documento del repositorio:
+Todas las capturas de ejecución en **RelaX (TRC)** y las comprobaciones en **SQL (PostgreSQL)** correspondientes a las consultas 1 a 5, al ejercicio 1.2 y al ejercicio 1.3 se encuentran organizadas por número de consulta en el siguiente documento del repositorio:
 
 * [Ver documento de evidencias y capturas (PDF)](./evidencias_calculo.pdf)
