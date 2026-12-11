@@ -150,44 +150,49 @@ En el Cálculo Relacional de Dominios, aunque se vuelve explícita la posición 
 
 * **Álgebra relacional:**
 ```text
-π id_material, id_planta (DETALLE_DESPACHO ⋈ ENVIO_DESPACHO) ÷ π id_planta (PLANTA_TRATAMIENTO)
+\pi_{\text{id\_donante}, \text{id\_responsable}}(\text{recepciones}) \div \pi_{\text{id\_responsable}}(\text{responsables\_almacen})
 ```
-*(O proyectando `nombre_material` tras unir con `MATERIAL`).*
 
 * **Cálculo de tuplas:**
 ```text
-{ m.id_material, m.nombre_material | MATERIAL (m) and
-  not exists p (PLANTA_TRATAMIENTO (p) and
-    not exists e (ENVIO_DESPACHO (e) and e.id_planta = p.id_planta and
-      exists dd (DETALLE_DESPACHO (dd) and dd.id_envio = e.id_envio and
-        dd.id_material = m.id_material))) }
+{ d.id_donante, d.nombre_donante |
+  d in donantes and
+  not exists a (
+    a in responsables_almacen and
+    not exists r (
+      r in recepciones and
+      r.id_donante = d.id_donante and
+      r.id_responsable = a.id_responsable
+    )
+  )
+}
 ```
 
 * **SQL:**
 ```sql
-SELECT m.id_material, m.nombre_material
-FROM MATERIAL m
+SELECT d.id_donante, d.nombre_donante
+FROM donantes d
 WHERE NOT EXISTS (
     SELECT 1
-    FROM PLANTA_TRATAMIENTO p
+    FROM responsables_almacen a
     WHERE NOT EXISTS (
         SELECT 1
-        FROM ENVIO_DESPACHO e
-        JOIN DETALLE_DESPACHO dd ON dd.id_envio = e.id_envio
-        WHERE e.id_planta = p.id_planta
-          AND dd.id_material = m.id_material
+        FROM recepciones r
+        WHERE r.id_donante = d.id_donante
+          AND r.id_responsable = a.id_responsable
     )
 );
 ```
 
 * **¿Cuál dice cómo obtenerlo y cuáles dicen solo qué se quiere?**
-  El **álgebra relacional** (y el plan de ejecución de SQL) describe *cómo* ir construyendo el resultado mediante operadores (uniones, proyecciones, división), mientras que el **cálculo relacional** y la forma declarativa de **SQL** especifican *qué* condición debe cumplir el conjunto resultado sin fijar el orden de ejecución.
+  El **álgebra relacional** describe cómo ir construyendo el resultado mediante operadores uniones, proyecciones, división, mientras que el cálculo relacional y la forma declarativa de SQL especifican qué condición debe cumplir el conjunto resultado sin fijar el orden de ejecución.
 
 
 ---
 
 ## Evidencias y capturas
 
-Todas las capturas de ejecución en **RelaX (TRC)** y las comprobaciones en **SQL (PostgreSQL)** correspondientes a las consultas 1 a 5, al ejercicio 1.2 y al ejercicio 1.3 se encuentran organizadas por número de consulta en el siguiente documento del repositorio:
+Todas las capturas de ejecución en RelaX (TRC) y las comprobaciones en SQL (PostgreSQL) correspondientes a las consultas 1 a 5, al ejercicio 1.2 y al ejercicio 1.3 se encuentran organizadas por número de consulta en el siguiente documento del repositorio:
 
-* [Ver documento de evidencias y capturas (PDF)](./evidencias_calculo.pdf)
+* [Ver documento de evidencias y capturas (PDF)](Capturas relax.pdf)
+* [Ver documento de evidencias y capturas (PDF)](Consulta SQL.pdf)
