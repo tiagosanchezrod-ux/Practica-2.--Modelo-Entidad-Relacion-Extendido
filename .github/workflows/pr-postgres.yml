@@ -39,7 +39,7 @@ jobs:
           psql -h localhost -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f practica9-12/script_base_completa.sql
           
       - name: Verify sample query
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -h localhost -p 5432 -U postgres -d ecotrace_practica2 -v ON_ERROR_STOP=1 -c "SELECT COUNT(*) AS total_donantes FROM donantes;"
+    env:
+      PGPASSWORD: postgres
+    run: |
+      psql -h localhost -p 5432 -U postgres -d ecotrace_practica2 -v ON_ERROR_STOP=1 -c "SELECT COUNT(*) AS total_donantes FROM donantes;"
