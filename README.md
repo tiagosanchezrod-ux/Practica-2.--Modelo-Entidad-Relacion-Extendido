@@ -1,18 +1,28 @@
-# Práctica (Rama `practica9-12`) – EcoTrace: Trazabilidad de Residuos Electrónicos
+# Practice (Branch `practica9-12`) — EcoTrace: Electronic Waste Traceability
 
 ![PR PostgreSQL Check](https://github.com/tiagosanchezrod-ux/Practica-2.--Modelo-Entidad-Relacion-Extendido/actions/workflows/pr-postgres.yml/badge.svg?branch=practica9-12)
 
-Repositorio de trabajo para la entrega de **vistas, transacciones, consultas, pruebas automatizadas e integración continua** sobre PostgreSQL (`ecotrace_practica2`).
+## Quick Start: Single-Command Non-Interactive Execution
 
-## Estructura de `practica9-12/`
+Run the following single command from the repository root (`practica9-12` branch) to rebuild the `ecotrace_practica2` database from scratch inside the `ecotrace_pg` Docker container and execute a verification query with zero manual interaction:
 
-- `script_base_completa.sql`: Creación idempotente del esquema base (`donantes`, `responsables_almacen`, `recepciones`, `recepciones_historicas`) y carga inicial de datos.
-- `ejercicio_2_2_vistas.sql`: Vistas operativas y de seguridad con control de permisos.
-- `ejercicio_2_4_transaccion.sql`: Transacción en lote (`BEGIN` / `COMMIT`) para archivado en tabla histórica.
-- `parte_2_vistas_y_transacciones.md`: Documentación y resultados de vistas y transacciones.
-- `portabilidad.md`: Migración y verificación de consultas en MySQL 8.0.
-- `trabajo_individual_santiago_sanchez.md`: Trabajo individual firmado por Santiago Sánchez Rodríguez.
+```bash
+docker exec -i -e PGPASSWORD=postgres ecotrace_pg psql -U postgres -d postgres -v ON_ERROR_STOP=1 < practica9-12/script_base_completa.sql && docker exec -i -e PGPASSWORD=postgres ecotrace_pg psql -U postgres -d ecotrace_practica2 -v ON_ERROR_STOP=1 -c "SELECT COUNT(*) AS total_donantes FROM donantes;"
+```
 
-## Integración continua (GitHub Actions)
+Working repository for the delivery of **views, transactions, queries, automated tests, and continuous integration** on PostgreSQL (`ecotrace_practica2`).
 
-Cada Pull Request ejecuta `.github/workflows/pr-postgres.yml`, levantando un servicio de PostgreSQL 16, reconstruyendo la base desde los scripts versionados y verificando consultas sobre los datos de prueba.
+## Structure of `practica9-12/`
+
+- `script_base_completa.sql`: Idempotent creation of the base schema (`donantes`, `responsables_almacen`, `recepciones`, `recepciones_historicas`) and initial data load.
+- `ejercicio_2_2_vistas.sql`: Operational and security views with permission control.
+- `ejercicio_2_4_transaccion.sql`: Batch transaction (`BEGIN` / `COMMIT`) for archiving records into the historical table.
+- `parte_2_vistas_y_transacciones.md`: Documentation and results for views and transactions.
+- `calculo.md`: Relational calculus queries and verification.
+- `portabilidad.md`: Query migration and verification on MySQL 8.0.
+- `compose.yaml`: Docker Compose configuration for reproducible database deployment.
+- `trabajo_individual_santiago_sanchez.md`: Individual assignment signed by Santiago Sánchez Rodríguez.
+
+## Continuous Integration (GitHub Actions)
+
+Every Pull Request executes `.github/workflows/pr-postgres.yml`, provisioning a PostgreSQL 16 service container, reconstructing the database from the versioned scripts, and verifying queries against the test dataset with `ON_ERROR_STOP=1`.
