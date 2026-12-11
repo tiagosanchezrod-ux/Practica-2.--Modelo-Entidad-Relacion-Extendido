@@ -22,8 +22,8 @@ WHERE EXISTS (
 
 ---
 
-### 2. Materiales presentes en TODOS los envíos de despacho (con `NOT EXISTS` / doble negación)
-* **Pregunta del dominio:** ¿Qué materiales aparecen en todos los envíos de despacho registrados?
+### 2. Responsables de almacén asignados a todas las recepciones (con `NOT EXISTS` / doble negación)
+- **Pregunta del dominio:** ¿Qué responsables de almacén han atendido todas las recepciones registradas?
 * **Expresión en cálculo de tuplas (TRC):**
 ```text
 { a.id_responsable, a.nombre_responsable | responsables_almacen (a) and
@@ -49,8 +49,8 @@ WHERE NOT EXISTS (
 
 ---
 
-### 3. Donantes de tipo Empresa y su RFC
-* **Pregunta del dominio:** ¿Cuáles son los datos de contacto y RFC de los donantes registrados como empresa?
+### 3. Donantes registrados de tipo empresa
+- **Pregunta del dominio:** ¿Qué donantes están clasificados bajo el tipo `DONANTE_EMPRESA`?
 * **Expresión en cálculo de tuplas (TRC):**
 ```text
 { d.id_donante, d.nombre_donante, d.tipo_donante | donantes (d) and
@@ -65,8 +65,8 @@ WHERE tipo_donante = 'DONANTE_EMPRESA';
 
 ---
 
-### 4. Materiales peligrosos con valor de mercado mayor a 0
-* **Pregunta del dominio:** ¿Qué materiales peligrosos tienen un valor de mercado positivo por kilogramo?
+### 4. Recepciones en desensamble con peso igual o superior a 100 kg
+- **Pregunta del dominio:** ¿Qué recepciones en estado `'En Desensamble'` tienen un peso de al menos 100 kg?
 * **Expresión en cálculo de tuplas (TRC):**
 ```text
 { r.folio, r.tipo_aparato, r.peso_kg | recepciones (r) and
@@ -83,8 +83,8 @@ WHERE peso_kg >= 100
 
 ---
 
-### 5. Recepciones que no tienen ningún componente registrado
-* **Pregunta del dominio:** ¿Qué recepciones de equipo aún no tienen componentes asociados?
+### 5. Detalle de recepciones con su donante y responsable asignado
+- **Pregunta del dominio:** ¿Cuál es el folio de cada recepción junto con el nombre de su donante y el responsable de almacén asignado?
 * **Expresión en cálculo de tuplas (TRC):**
 ```text
 { r.folio, d.nombre_donante, a.nombre_responsable | recepciones (r) and
@@ -101,13 +101,12 @@ JOIN responsables_almacen a ON r.id_responsable = a.id_responsable;
 
 ---
 
-Ejercicio 1.2. Cálculo relacional de dominios (DRC)
+## Ejercicio 1.2. Cálculo relacional de dominios (DRC)
 
-Consulta seleccionada (Consulta 1)
-
+### Consulta seleccionada (Consulta 1)
 Obtener el identificador y el nombre de los donantes que han registrado al menos una recepción de residuos electrónicos.
 
-Expresión en Cálculo Relacional de Tuplas
+### Expresión en Cálculo Relacional de Tuplas (TRC)
 
 { d.id_donante, d.nombre_donante |
   d in donantes and
@@ -116,7 +115,7 @@ Expresión en Cálculo Relacional de Tuplas
 
 Expresión equivalente en Cálculo Relacional de Dominios (DRC)
 
-Segun el esquema normalizado:
+Según el esquema normalizado:
 
 donantes(id_donante, tipo_donante, nombre_donante)
 
@@ -146,11 +145,13 @@ En el Cálculo Relacional de Dominios, aunque se vuelve explícita la posición 
 
 ## Ejercicio 1.3. Una pregunta en tres lenguajes (División)
 
-**Pregunta:** ¿Qué materiales han sido enviados a **todas** las plantas de tratamiento registradas?
+**Pregunta:** ¿Qué donantes han entregado residuos a **todos** los responsables de almacén registrados?
 
 * **Álgebra relacional:**
 ```text
-\pi_{\text{id\_donante}, \text{id\_responsable}}(\text{recepciones}) \div \pi_{\text{id\_responsable}}(\text{responsables\_almacen})
+π id_donante, nombre_donante (
+  donantes ⋈ (π id_donante, id_responsable (recepciones) ÷ π id_responsable (responsables_almacen))
+)
 ```
 
 * **Cálculo de tuplas:**
@@ -184,8 +185,8 @@ WHERE NOT EXISTS (
 );
 ```
 
-* **¿Cuál dice cómo obtenerlo y cuáles dicen solo qué se quiere?**
-  El **álgebra relacional** describe cómo ir construyendo el resultado mediante operadores uniones, proyecciones, división, mientras que el cálculo relacional y la forma declarativa de SQL especifican qué condición debe cumplir el conjunto resultado sin fijar el orden de ejecución.
+- **¿Cuál dice cómo obtenerlo y cuáles dicen solo qué se quiere?**
+  El **álgebra relacional** y el plan de ejecución de SQL describe cómo ir construyendo el resultado mediante operadores proyecciones, reunión y división, mientras que el **cálculo relacional** y la forma declarativa de **SQL** especifican qué condición debe cumplir el conjunto resultado sin fijar el orden de ejecución.
 
 
 ---

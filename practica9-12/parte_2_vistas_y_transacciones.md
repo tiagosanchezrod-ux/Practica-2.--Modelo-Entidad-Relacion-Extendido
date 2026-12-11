@@ -2,11 +2,11 @@
 
 ## 1. Vistas
 
-### Vista 1: Detalle operativo de recepciones (`vista_recepciones_detalle`)
-- **Propósito:** Unir las tablas `recepciones`, `donantes` y `responsables_almacen` para consultar en una sola tabla virtual cada recepción junto con el nombre y tipo de donante y el responsable asignado.
+### Vista 1: Reporte operativo de recepciones (`vista_reporte_recepciones`)
+- **Propósito:** Unir las tablas `recepciones`, `donantes` y `responsables_almacen` para consultar en una sola vista cada recepción junto con los datos del donante y el responsable asignado.
 
 ```sql
-CREATE OR REPLACE VIEW vista_recepciones_detalle AS
+CREATE OR REPLACE VIEW vista_reporte_recepciones AS
 SELECT
     r.id_recepcion,
     r.folio,
@@ -14,88 +14,103 @@ SELECT
     r.tipo_aparato,
     r.peso_kg,
     r.estado,
-    d.id_donante,
     d.nombre_donante,
     d.tipo_donante,
-    a.id_responsable,
     a.nombre_responsable
 FROM recepciones r
 JOIN donantes d ON r.id_donante = d.id_donante
 JOIN responsables_almacen a ON r.id_responsable = a.id_responsable;
 ```
 
-### Vista 2: Carga de trabajo por responsable de almacén (`vista_carga_responsables`)
-- **Propósito:** Resumir mediante funciones de agregación (`COUNT` y `SUM`) cuántas recepciones y cuántos kilogramos totales tiene asignados cada responsable.
+### Vista 2: Seguridad sobre donantes (`vista_seguridad_donantes`)
+- **Propósito:** Exponer únicamente la información no sensible (`id_donante` y `nombre_donante`) mediante un rol de consulta (`rol_consulta_practica2`), restringiendo el acceso directo a la tabla base `donantes`.
 
 ```sql
-CREATE OR REPLACE VIEW vista_carga_responsables AS
+CREATE OR REPLACE VIEW vista_seguridad_donantes AS
 SELECT
-    a.id_responsable,
-    a.nombre_responsable,
-    COUNT(r.id_recepcion) AS total_recepciones,
-    COALESCE(SUM(r.peso_kg), 0) AS peso_total_kg
-FROM responsables_almacen a
-LEFT JOIN recepciones r ON a.id_responsable = r.id_responsable
-GROUP BY a.id_responsable, a.nombre_responsable;
+    id_donante,
+    nombre_donante
+FROM donantes;
+
+GRANT USAGE ON SCHEMA public TO rol_consulta_practica2;
+GRANT SELECT ON vista_seguridad_donantes TO rol_consulta_practica2;
+REVOKE ALL ON donantes FROM rol_consulta_practica2;
 ```
 
-### Consulta de verificación sobre las vistas
+### Vista 3: Recepciones en desensamble (`vista_recepciones_desensamble`)
+- **Propósito:** Filtrar las recepciones en estado `'En Desensamble'` y probar el comportamiento de actualización (`UPDATE`) sobre una vista simple.
 
 ```sql
-SELECT * FROM vista_recepciones_detalle ORDER BY id_recepcion;
-SELECT * FROM vista_carga_responsables ORDER BY peso_total_kg DESC;
+CREATE OR REPLACE VIEW vista_recepciones_desensamble AS
+SELECT
+    id_recepcion,
+    folio,
+    peso_kg,
+    estado
+FROM recepciones
+WHERE estado = 'En Desensamble';
 ```
 
-### Prueba de actualización (`UPDATE`) sobre una vista
+### Consultas de verificación y prueba de actualización (`UPDATE`)
 
 ```sql
--- Intento de actualización sobre vista con JOIN:
-UPDATE vista_recepciones_detalle
+SELECT * FROM vista_reporte_recepciones ORDER BY id_recepcion;
+
+UPDATE vista_recepciones_desensamble
 SET estado = 'Clasificado'
 WHERE id_recepcion = 1;
 
--- Intento de actualización sobre vista con agregación:
-UPDATE vista_carga_responsables
-SET total_recepciones = 10
-WHERE id_responsable = 1;
+SELECT id_recepcion, folio, estado
+FROM recepciones
+WHERE id_recepcion = 1;
+
+SET ROLE rol_consulta_practica2;
+SELECT * FROM vista_seguridad_donantes ORDER BY id_donante;
+SELECT * FROM donantes;
+RESET ROLE;
 ```
 
-- **Comportamiento esperado:** En PostgreSQL, las vistas que incluyen `JOIN` de múltiples tablas o cláusulas `GROUP BY` / funciones de agregado (`COUNT`, `SUM`) no son actualizables de forma directa de manera automática (a menos que se defina un trigger `INSTEAD OF`), ya que el gestor no puede traducir sin ambigüedad la modificación hacia una única fila de una tabla base.
-- **Resultado obtenido en el gestor:** *(pendiente de ejecutar en la otra PC)*
+- **Comportamiento esperado:** Una vista simple construida sobre una sola tabla base sin `JOIN`, `GROUP BY`, `DISTINCT` ni funciones de agregado es actualizable directamente en PostgreSQL y propaga el cambio a la tabla subyacente; por su parte, el rol de solo lectura puede consultar `vista_seguridad_donantes`, pero recibe error de permisos al intentar leer `donantes` directamente.
+- **Resultado obtenido en el gestor:** Se crearon las tres vistas, se consultaron los 6 registros de `vista_reporte_recepciones`, `UPDATE vista_recepciones_desensamble` actualizó la fila `id_recepcion = 1` (`REC-2026-001`) a `'Clasificado'`, `rol_consulta_practica2` leyó los 4 donantes de `vista_seguridad_donantes` y PostgreSQL devolvió `ERROR: permission denied for table donantes` al consultar la tabla base.
 
 ---
 
 ## 2. Transacción en lote
 
-- **Objetivo:** Procesar de forma atómica un lote de actualizaciones operativas sobre la tabla `recepciones` (clasificar recepciones pesadas que estaban en desensamble y reasignar la carga de un responsable), asegurando que si ocurre algún error a mitad del proceso se pueda revertir todo con `ROLLBACK` sin dejar datos inconsistentes.
+- **Objetivo:** Archivar en `recepciones_historicas` las recepciones ya clasificadas, actualizar a `'Clasificado'` las recepciones de 300 kg o más que estaban `'En Desensamble'` y eliminar de `recepciones` únicamente las filas ya respaldadas en la tabla histórica mediante una subconsulta, todo dentro de una transacción (`BEGIN` ... `COMMIT`) verificando conteos, pesos y ausencia de pérdidas o duplicados.
 
 ```sql
 BEGIN;
 
--- 1. Pasar a 'Clasificado' las recepciones de 300 kg o más que estaban 'En Desensamble'
+INSERT INTO recepciones_historicas (
+    id_recepcion, folio, fecha_recepcion, id_donante,
+    tipo_aparato, peso_kg, estado, id_responsable
+)
+SELECT
+    id_recepcion, folio, fecha_recepcion, id_donante,
+    tipo_aparato, peso_kg, estado, id_responsable
+FROM recepciones
+WHERE estado = 'Clasificado'
+ON CONFLICT (id_recepcion) DO NOTHING;
+
 UPDATE recepciones
 SET estado = 'Clasificado'
 WHERE estado = 'En Desensamble'
   AND peso_kg >= 300.00;
 
--- 2. Reasignar recepciones del responsable 4 al responsable 1
-UPDATE recepciones
-SET id_responsable = 1
-WHERE id_responsable = 4;
+DELETE FROM recepciones
+WHERE id_recepcion IN (
+    SELECT id_recepcion
+    FROM recepciones_historicas
+);
 
--- 3. Verificar cómo quedaron los cambios antes de confirmar
-SELECT id_recepcion, folio, tipo_aparato, peso_kg, estado, id_responsable
-FROM recepciones
-ORDER BY id_recepcion;
-
--- Confirmar los cambios de forma permanente (usar ROLLBACK; si algo falla):
 COMMIT;
 ```
+
+- **Resultado obtenido en el gestor:** Antes de la transacción había 6 filas (`1129.00` kg) en `recepciones` y 0 en `recepciones_historicas`. Tras ejecutar `INSERT 0 2`, `UPDATE 2`, `DELETE 2` y `COMMIT`, quedaron 4 filas (`898.50` kg) en `recepciones` y 2 filas (`230.50` kg) en `recepciones_historicas`, con un total combinado de 6 filas, `1129.00` kg y `0` duplicados entre tablas.
 
 ---
 
 ## 3. Evidencias y capturas
 
-- **Creación y consulta de `vista_recepciones_detalle` y `vista_carga_responsables`:** *(pendiente)*
-- **Prueba de `UPDATE` sobre vistas y mensaje del gestor:** *(pendiente)*
-- **Ejecución de la transacción en lote (`BEGIN` / `UPDATE` / `COMMIT`):** *(pendiente)*
+Las capturas de pantalla correspondientes a la doble corrida de `script_base_completa.sql`, las vistas y pruebas de permisos, la migración y consultas en MySQL 8.0 (db<>fiddle) y la transacción en lote con conteos antes y después se adjuntan en un documento aparte.
