@@ -64,3 +64,4 @@ UNION ALL
 SELECT 'responsables_almacen', COUNT(*) FROM responsables_almacen
 UNION ALL
 SELECT 'recepciones', COUNT(*) FROM recepciones;
+-- Verificacion CI PR exitoso
